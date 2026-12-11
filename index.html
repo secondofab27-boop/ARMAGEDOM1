@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>ARMAGEDOM Online — Central de Combate</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#120a1a;--panel:#1d1128;--panel2:#271636;--line:#4a2a5e;--gold:#e0b64a;--wine:#8e1f3a;--purple:#7b3fb0;--text:#efe6f5;--mut:#a893b8;--hp:#c0293f;--en:#3f7fd0;--san:#9b59d0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 20% 0,#2a1240,var(--bg) 55%);color:var(--text);font-family:Georgia,'Times New Roman',serif;min-height:100vh}
+h1,h2,h3{font-family:Georgia,serif;letter-spacing:.08em;margin:0;color:var(--gold)}
+button,input,textarea,select{font:inherit;color:var(--text)}
+input,textarea,select{background:#150c20;border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+textarea{resize:vertical;min-height:54px}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button.pri{background:linear-gradient(135deg,var(--wine),var(--purple));border-color:var(--gold);color:#fff}
+button.sm{padding:2px 8px}
+.wrap{max-width:1200px;margin:0 auto;padding:14px}
+header.top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.card h3{font-size:.95rem;margin-bottom:8px;text-transform:uppercase}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.mut{color:var(--mut);font-size:.85rem}
+.bar{height:14px;background:#0d0716;border-radius:7px;overflow:hidden;border:1px solid var(--line);flex:1;min-width:80px}
+.bar i{display:block;height:100%;transition:width .3s}
+.stat{display:grid;grid-template-columns:34px 1fr auto;gap:6px;align-items:center;margin:5px 0}
+.stat b{font-size:.75rem;color:var(--mut)}
+.num{width:58px;text-align:center}
+.tag{background:var(--wine);border-radius:10px;padding:1px 8px;font-size:.75rem}
+.ficha.me{border-color:var(--gold)}
+.fichas{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:14px}
+.log{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+.log div{border-left:3px solid var(--purple);padding-left:8px}
+.crit{color:var(--gold);font-weight:bold}.fail{color:var(--hp);font-weight:bold}
+.ini li{display:flex;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;margin:3px 0;background:var(--panel2)}
+.ini li.cur{outline:2px solid var(--gold)}
+ul{list-style:none;padding:0;margin:0}
+.hab{background:var(--panel2);border-radius:6px;padding:6px 8px;margin:5px 0}
+.hide{display:none!important}
+.bar{position:relative}.bar em{position:absolute;inset:0;text-align:center;font-size:.72rem;font-style:normal;line-height:12px;font-weight:bold;text-shadow:0 0 3px #000}
+.avatar{width:52px;height:52px;border-radius:50%;border:2px solid var(--purple);background:#2b1646;display:flex;align-items:center;justify-content:center;font-weight:bold;flex:none}
+.avatar{overflow:hidden;cursor:pointer}.avatar img{width:100%;height:100%;object-fit:cover}
+.avwrap{position:relative;flex:none}.rmfoto{position:absolute;right:-8px;bottom:-6px;padding:0 5px;font-size:.7rem;line-height:16px}
+.dadosq button{padding:3px 9px}.res{font-size:.9rem;margin-top:6px}
+.sec{border-bottom:1px solid var(--line);margin:14px 0 8px;padding-bottom:3px;font-size:.85rem}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fld{margin:5px 0}.fld label{display:block;font-size:.75rem;color:var(--mut);margin-bottom:2px}
+.dano,.excluir{background:var(--wine)}.excluir.conf{background:#c0293f;border-color:var(--gold)}
+.stat{grid-template-columns:70px 1fr auto}
+.center{max-width:430px;margin:8vh auto}
+.big{font-size:1.6rem;text-align:center;letter-spacing:.3em;color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="mut">Carregando…</p></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* COLE AQUI as chaves do seu projeto Firebase (veja o README) */
+const FIREBASE_CONFIG={
+  apiKey:"COLE_AQUI",
+  authDomain:"SEU-PROJETO.firebaseapp.com",
+  projectId:"SEU-PROJETO",
+  appId:"COLE_AQUI"
+};
+</script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=$('#app');
+let db=null,me=null,uid=null;
+let rollState={expr:'1d20',rot:'',sec:false},impMsg='';
+let mesa=null,mesaId=null,fichas=[],logsP=[],logsM=[],npcDoc=null,unsubs=[],pendingRender=false;
+
+function rid(n){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let r='';for(let i=0;i<n;i++)r+=a[Math.floor(Math.random()*a.length)];return r}
+function pct(v,m){m=Math.max(1,+m||1);return Math.max(0,Math.min(100,(+v||0)/m*100))}
+
+let auth=null;
+function boot(){
+  if(!FIREBASE_CONFIG.apiKey||FIREBASE_CONFIG.apiKey.indexOf('COLE')===0){
+    app.innerHTML='<div class="card center"><h1>ARMAGEDOM</h1><p>Falta configurar o Firebase. Abra o <b>index.html</b>, cole suas chaves em <code>FIREBASE_CONFIG</code> e siga o README.</p></div>';return;
+  }
+  firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();auth=firebase.auth();
+  auth.onAuthStateChanged(async u=>{
+    if(!u){cleanup();mesa=null;return telaLogin()}
+    uid=u.uid;me={id:u.uid,name:u.displayName||u.email||'Aventureiro'};
+    let saved=null;try{saved=localStorage.getItem('armagedom_mesa')}catch(e){}
+    if(saved)await entrar(saved,true);else lobby();
+  });
+}
+function telaLogin(msg){
+  app.innerHTML='<div class="card center" style="text-align:center"><h1>⚔ ARMAGEDOM ⚔</h1><p class="mut">Central de combate online</p><button class="pri" id="bG">Entrar com Google</button><p class="mut" id="msg">'+esc(msg||'')+'</p></div>';
+  $('#bG').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>telaLogin('Erro no login: '+(e.message||e.code)));
+}
+
+/* ---------- LOBBY ---------- */
+function lobby(msg){
+  cleanup();
+  app.innerHTML=`<div class="card center"><h1 style="text-align:center">⚔ ARMAGEDOM ⚔</h1>
+  <p class="mut" style="text-align:center">Central de combate online — olá, ${esc(me.name||'viajante')}</p>
+  <h3>Entrar numa mesa</h3>
+  <div class="row"><input id="cod" placeholder="Código da mesa" maxlength="6" style="text-transform:uppercase"><button class="pri" id="bEntrar">Entrar</button></div>
+  <h3 style="margin-top:16px">Criar nova mesa (você será o mestre)</h3>
+  <div class="row"><input id="nm" placeholder="Nome da campanha"><button class="pri" id="bCriar">Criar</button></div>
+  <p class="mut" id="msg">${esc(msg||'')}</p><div class="row" style="justify-content:flex-end"><button class="sm" id="bLogout">Sair da conta</button></div></div>`;
+  $('#bLogout').onclick=()=>auth.signOut();
+  $('#bEntrar').onclick=async()=>{const c=$('#cod').value.trim().toUpperCase();if(c)await entrar(c)};
+  $('#bCriar').onclick=async()=>{
+    const nome=$('#nm').value.trim()||'Nova Campanha',id=rid(6);
+    try{await db.doc('mesas/'+id).set({nome,mestreId:uid,ordem:[],atual:'',criadoEm:Date.now()});await entrar(id)}
+    catch(e){$('#msg').textContent='Não foi possível criar a mesa: '+(e.message||e.code)}
+  };
+}
+
+async function entrar(id,silent){
+  try{
+    const s=await db.doc('mesas/'+id).get();
+    if(!s.exists){if(silent){try{localStorage.removeItem('armagedom_mesa')}catch(e){}return lobby()}return lobby('Mesa não encontrada.')}
+    mesaId=id;mesa=s.data();
+    try{localStorage.setItem('armagedom_mesa',id)}catch(e){}
+    const fr=db.doc('mesas/'+id+'/fichas/'+uid);
+    const f=await fr.get();
+    if(!f.exists)await fr.set(novaFicha(me.name||'Aventureiro',false));
+    cleanup();
+    unsubs.push(db.doc('mesas/'+id).onSnapshot(d=>{if(d.exists){mesa=d.data();render()}}));
+    if(isMestre()){
+      unsubs.push(db.collection('mesas/'+id+'/fichas').onSnapshot(q=>{fichas=q.docs.map(d=>({id:d.id,...d.data()}));render()}));
+      unsubs.push(db.collection('mesas/'+id+'/logMestre').orderBy('t','desc').limit(40).onSnapshot(q=>{logsM=q.docs.map(d=>d.data());render()}));
+      unsubs.push(db.doc('mesas/'+id+'/privado/npc').onSnapshot(d=>{npcDoc=d.exists?d.data():null;render()}));
+    }else{
+      unsubs.push(db.doc('mesas/'+id+'/fichas/'+uid).onSnapshot(d=>{fichas=d.exists?[{id:d.id,...d.data()}]:[];render()}));
+    }
+    unsubs.push(db.collection('mesas/'+id+'/log').orderBy('t','desc').limit(40).onSnapshot(q=>{logsP=q.docs.map(d=>d.data());render()}));
+    render();
+  }catch(e){lobby('Erro ao entrar: '+(e.message||e.code||e))}
+}
+function cleanup(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];fichas=[];logsP=[];logsM=[];npcDoc=null}
+function sair(){cleanup();try{localStorage.removeItem('armagedom_mesa')}catch(e){}mesa=null;lobby()}
+
+function novaFicha(nome,npc){return{nome,npc:!!npc,dono:npc?mesaIdMestre():uid,nivel:'1',origem:'',classe:'',hp:0,hpMax:0,en:0,enMax:0,san:0,sanMax:0,aFOR:'',aDES:'',aHP:'',aVIG:'',aVEL:'',aSAN:'',dodge:'',parry:'',ini:'',resistir:'',acerto:'',desl:'',dt:'',rdFixa:'',rdPct:'',resist:'',fraq:'',foto:'',conds:[],hab:[],ignoreVal:false,notas:''}}
+function mesaIdMestre(){return mesa?mesa.mestreId:uid}
+const isMestre=()=>mesa&&mesa.mestreId===uid;
+const podeEditar=f=>isMestre()||f.id===uid;
+
+async function logar(texto,cls,priv){try{await db.doc('mesas/'+mesaId+'/'+(priv?'logMestre':'log')+'/'+Date.now()+'_'+rid(3)).set({t:Date.now(),texto,cls:cls||'',por:me.name||''})}catch(e){}}
+function parseDados(txt){
+  const e=String(txt).replace(/\s+/g,'').toLowerCase();
+  if(!e||!/^[+-]?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/.test(e))return{erro:'Expressão inválida. Use algo como 5d20+10.'};
+  const termos=e.match(/[+-]?(\d*d\d+|\d+)/g);let total=0,partes=[],soUmD20=false;
+  for(const t of termos){
+    const neg=t[0]==='-',b=t.replace(/^[+-]/,''),sg=neg?-1:1;
+    if(b.indexOf('d')>=0){
+      const [n0,m0]=b.split('d'),n=parseInt(n0||'1'),m=parseInt(m0);
+      if(n<1||n>100||m<2||m>1000)return{erro:'Limites: 1–100 dados, 2–1000 faces.'};
+      const rs=[];for(let i=0;i<n;i++)rs.push(1+Math.floor(Math.random()*m));
+      const sub=rs.reduce((x,y)=>x+y,0);total+=sg*sub;
+      partes.push((partes.length||neg?(neg?'−':'+')+' ':'')+n+'d'+m+' ['+rs.join(', ')+']');
+      if(termos.length===1&&n===1&&m===20)soUmD20=rs[0];
+    }else{total+=sg*parseInt(b);partes.push((partes.length||neg?(neg?'−':'+')+' ':'')+b)}
+  }
+  return{total,texto:e+': '+partes.join(' ')+' = '+total,cls:soUmD20===20?'crit':soUmD20===1?'fail':'',crit:soUmD20};
+}
+function baixar(nome,obj){
+  const bl=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(bl);a.download=(String(nome||'personagem').replace(/[^\w\-]+/g,'_')||'personagem')+'.json';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+function sanitizar(o){
+  const base=novaFicha(String(o.nome||'Importado').slice(0,80),true);
+  Object.keys(base).forEach(k=>{
+    if(k==='npc'||k==='dono'||!(k in o))return;
+    const v=o[k],t=typeof base[k];
+    if(k==='foto'){if(typeof v==='string'&&v.indexOf('data:image/')===0&&v.length<200000)base.foto=v;return}
+    if(k==='conds'||k==='hab'){if(Array.isArray(v))base[k]=v.slice(0,60).map(x=>({nome:String(x.nome||'').slice(0,80),dur:String(x.dur||'').slice(0,40),custo:String(x.custo||'').slice(0,20),desc:String(x.desc||'').slice(0,500)}));return}
+    if(t==='number'){base[k]=parseInt(v)||0}else if(t==='boolean'){base[k]=!!v}else if(t==='string'){base[k]=String(v).slice(0,4000)}
+  });
+  return base;
+}
+function fotoRedim(file){return new Promise((ok,err)=>{
+  const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),m=Math.min(img.width,img.height);
+    x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,160,160);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.8))};
+  img.onerror=()=>err(new Error('Imagem inválida'));img.src=u;
+})}
+async function apagarColecao(p){
+  const q=await db.collection(p).get();let docs=q.docs;
+  while(docs.length){const b=db.batch();docs.slice(0,400).forEach(d=>b.delete(d.ref));await b.commit();docs=docs.slice(400)}
+}
+function alert_(m){impMsg=m;const el=document.getElementById('aviso');if(el)el.textContent=m}
+const d20=()=>1+Math.floor(Math.random()*20);
+function ordemView(){return isMestre()?[...(mesa.ordem||[]),...((npcDoc&&npcDoc.ordem)||[])].sort((a,b)=>b.v-a.v):(mesa.ordem||[])}
+function atualId(){return isMestre()?((npcDoc&&npcDoc.atualReal)||mesa.atual||''):(mesa.atual||'')}
+const npcRef=()=>db.doc('mesas/'+mesaId+'/privado/npc');
+async function setOrdemNpc(ordem,atualReal){await npcRef().set({ordem,atualReal:atualReal!==undefined?atualReal:((npcDoc&&npcDoc.atualReal)||'')})}
+async function rollIni(f){
+  const r=d20();
+  if(f.npc){await setOrdemNpc(((npcDoc&&npcDoc.ordem)||[]).filter(o=>o.id!==f.id).concat([{id:f.id,nome:f.nome,v:r}]));await logar(`${f.nome} rolou iniciativa: ${r}`,'',true)}
+  else{const ordem=(mesa.ordem||[]).filter(o=>o.id!==f.id).concat([{id:f.id,nome:f.nome,v:r}]).sort((a,b)=>b.v-a.v);
+    await db.doc('mesas/'+mesaId).update({ordem});await logar(`${f.nome} rolou iniciativa (1d20): ${r}`)}
+}
+
+/* ---------- RENDER ---------- */
+function render(){
+  if(!mesa)return;
+  const a=document.activeElement;
+  if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&app.contains(a)){pendingRender=true;return}
+  pendingRender=false;
+  const proprio=fichas.find(f=>f.id===uid);
+  const ordenadas=[...fichas].sort((x,y)=>(x.npc-y.npc)||String(x.nome).localeCompare(y.nome));
+  app.innerHTML=`
+  <header class="top"><div><h1>⚔ ${esc(mesa.nome)}</h1><span class="mut">Código da mesa: <b style="color:var(--gold);letter-spacing:.2em">${esc(mesaId)}</b> · ${isMestre()?'Você é o Mestre':'Jogador'}</span></div>
+  <button id="bSair">Sair da mesa</button></header>
+  <div class="grid">
+    <div class="card"><h3>🎲 Rolador de dados</h3>
+      <div class="row"><input id="expr" value="${esc(rollState.expr)}" placeholder="Ex.: 5d20+10" style="flex:2"><input id="rotulo" value="${esc(rollState.rot)}" placeholder="Teste (opcional)" style="flex:2"></div>
+      <div class="row dadosq">${[4,6,8,10,12,20,100].map(n=>`<button class="sm" data-q="${n}">d${n}</button>`).join('')}<button class="sm" id="bLimpaExpr">limpar</button></div>
+      <div class="row"><button class="pri" id="bRoll">Rolar</button>${isMestre()?`<label class="mut"><input type="checkbox" id="sec" style="width:auto" ${rollState.sec?'checked':''}> rolar em segredo</label>`:''}</div>
+      <div class="mut" id="aviso" style="color:var(--hp)"></div><div class="mut">Aceita várias partes: 2d6+1d4+3, 4d8-2…</div></div>
+    <div class="card"><h3>⏳ Iniciativa</h3>
+      <ul class="ini">${ordemView().map(o=>`<li class="${o.id===atualId()?'cur':''}"><span>${esc(o.nome)}</span><b>${esc(o.v)}</b></li>`).join('')||'<li class="mut">Ninguém na ordem ainda.</li>'}</ul>
+      <div class="row"><button id="bIni">Rolar iniciativa (1d20)</button>
+      ${isMestre()?'<button id="bProx" class="pri">Próximo turno ▶</button><button id="bLimpa">Limpar</button>':''}</div></div>
+    <div class="card"><h3>📜 Registro da mesa</h3>${isMestre()?'<div class="row" style="justify-content:flex-end;margin-top:0"><button class="sm excluir" id="bLimpaLog">Limpar histórico</button></div>':''}<div class="log">${[...logsP,...(isMestre()?logsM:[])].sort((x,y)=>y.t-x.t).slice(0,50).map(l=>`<div><span class="mut">${esc(l.por)}:</span> <span class="${esc(l.cls)}">${esc(l.texto)}</span></div>`).join('')||'<span class="mut">Sem eventos.</span>'}</div></div>
+    ${isMestre()?`<div class="card"><h3>👑 Painel do Mestre</h3>
+      <div class="row"><input id="npcNome" placeholder="Nome do inimigo / NPC"><input id="npcHp" type="number" placeholder="HP" style="width:80px"></div>
+      <div class="row"><button class="pri" id="bNpc">Adicionar à mesa</button></div>
+      <h3 style="margin-top:12px">Importar personagem</h3>
+      <div class="row"><input type="file" id="fImp" accept=".json,application/json" multiple></div>
+      <p class="mut">O personagem importado entra na sessão como NPC/boss (invisível para os jogadores). ${esc(impMsg)}</p>
+      <p class="mut">Você pode editar qualquer ficha. Jogadores entram com o código acima.</p></div>`:''}
+  </div>
+  ${!proprio?'<div class="card" style="margin-top:14px"><button class="pri" id="bNovo">+ Criar meu personagem</button></div>':''}<div class="fichas">${ordenadas.map(fichaHtml).join('')}</div>`;
+  ligar();
+}
+function barra(cor,v,m,rot){return`<div class="bar"><i style="width:${pct(v,m)}%;background:${cor}"></i><em>${rot} ${+v||0}/${+m||0}</em></div>`}
+function stat(f,k,rot,cor,ed){
+  return`<div class="stat"><b>${rot==='SAN'?'Sanidade':rot==='EN'?'Energia':'HP'}</b>${barra(cor,f[k],f[k+'Max'],rot==='SAN'?'Sanidade':rot==='EN'?'Energia':'HP')}
+  <span class="row" style="margin:0;flex-wrap:nowrap"><input class="num" type="number" value="${+f[k]||0}" ${ed?'':'disabled'} data-k="${k}" data-f="${esc(f.id)}"> / <input class="num" type="number" value="${+f[k+'Max']||0}" ${ed?'':'disabled'} data-k="${k}Max" data-f="${esc(f.id)}"></span></div>`;
+}
+function inp(f,k,lab,ed,dice){const id=esc(f.id);return`<div class="fld"><label>${lab}</label><div class="row" style="margin:0;flex-wrap:nowrap"><input data-k="${k}" data-f="${id}" value="${esc(f[k])}" ${ed?'':'disabled'}>${dice?`<button class="sm dado" data-dice="${k}" data-l="${lab}" data-f="${id}">🎲</button>`:''}</div></div>`}
+function fichaHtml(f){
+  const ed=podeEditar(f),id=esc(f.id),ini=(f.nome||'?').trim().charAt(0).toUpperCase();
+  return`<div class="card ficha ${f.id===uid?'me':''}">
+  <div class="row" style="flex-wrap:nowrap"><div class="avwrap"><label class="avatar" title="${ed?'Trocar foto':''}">${f.foto?`<img src="${esc(f.foto)}" alt="">`:esc(ini)}${ed?`<input type="file" accept="image/*" data-foto="${id}" hidden>`:''}</label>${ed&&f.foto?`<button class="sm rmfoto" data-rmfoto="${id}" title="Remover foto">✕</button>`:''}</div><div style="flex:1;min-width:0">
+    <input data-k="nome" data-f="${id}" value="${esc(f.nome)}" ${ed?'':'disabled'} style="font-weight:bold">
+    <div class="row" style="flex-wrap:nowrap;margin-bottom:0"><input data-k="nivel" data-f="${id}" value="${esc(f.nivel)}" ${ed?'':'disabled'} style="width:70px" title="Nível"><input data-k="origem" data-f="${id}" placeholder="Origem" value="${esc(f.origem)}" ${ed?'':'disabled'}><input data-k="classe" data-f="${id}" placeholder="Classe" value="${esc(f.classe)}" ${ed?'':'disabled'}></div></div>
+    ${f.npc?'<span class="tag">NPC</span>':''}</div>
+  <h3 class="sec">Recursos</h3>
+  ${stat(f,'hp','HP','var(--hp)',ed)}${stat(f,'en','EN','var(--en)',ed)}${stat(f,'san','SAN','var(--san)',ed)}
+  ${ed?`<div class="stat"><b>Valor</b><input type="number" id="v_${id}" value="0"><span class="row" style="margin:0;flex-wrap:nowrap"><button class="dano" data-dc="-1" data-f="${id}">Dano</button><button data-dc="1" data-f="${id}">Cura</button></span></div>`:''}
+  <h3 class="sec">Atributos</h3>
+  <div class="g3">${['FOR','DES','HP','VIG','VEL','SAN'].map(a=>inp(f,'a'+a,a,ed)).join('')}</div>
+  <h3 class="sec">Status de combate</h3>
+  <div class="mut">DEFESA</div>
+  ${inp(f,'dodge','Dodge',ed,1)}${inp(f,'parry','Parry',ed,1)}<div class="fld"><label>Iniciativa</label><button class="dado" data-dice="ini" data-l="Iniciativa" data-f="${id}" ${ed?'':'disabled'}>🎲 Rolar 1d20</button></div>
+  <div class="mut">STATUS</div>
+  ${inp(f,'resistir','Resistir',ed,1)}${inp(f,'acerto','Acerto',ed,1)}${inp(f,'desl','Deslocamento (m)',ed)}
+  <div class="g3">${inp(f,'dt','DT',ed)}${inp(f,'rdFixa','RD fixa',ed)}${inp(f,'rdPct','RD %',ed)}</div>
+  ${inp(f,'resist','Resistências',ed)}${inp(f,'fraq','Fraquezas',ed)}
+  <h3 class="sec">Condições</h3>
+  ${(f.conds||[]).map((c,i)=>`<div class="hab row" style="justify-content:space-between"><span><b>${esc(c.nome)}</b> <span class="mut">${esc(c.dur)}</span></span>${ed?`<button class="sm" data-rc="${i}" data-f="${id}">✕</button>`:''}</div>`).join('')||'<div class="mut">Nenhuma</div>'}
+  ${ed?`<div class="row" style="flex-wrap:nowrap"><input id="cn_${id}" placeholder="Nome"><input id="cd_${id}" placeholder="Duração"><button data-ac="${id}">+</button></div>`:''}
+  <h3 class="sec">Habilidades</h3>
+  ${(f.hab||[]).map((h,i)=>`<div class="hab"><b>${esc(h.nome)}</b> ${h.custo?`<span class="tag">custo ${esc(h.custo)}</span>`:''}<br><span class="mut">${esc(h.desc)}</span>
+  ${ed?`<div class="row"><button class="sm" data-use="${i}" data-f="${id}">Usar</button><button class="sm" data-rh="${i}" data-f="${id}">Remover</button></div>`:''}</div>`).join('')}
+  ${ed?`<div class="row" style="flex-wrap:nowrap"><input id="hn_${id}" placeholder="Nome" style="flex:2"><input id="hc_${id}" placeholder="Custo EN" style="flex:1"></div>
+  <input id="hd_${id}" placeholder="Descrição"><div class="row"><button data-ah="${id}">+ Habilidade</button><label class="mut"><input type="checkbox" style="width:auto" data-chk="${id}" ${f.ignoreVal?'checked':''}> ignorar validações</label></div>`:''}
+  <h3 class="sec">Inventário / Histórico</h3>
+  <textarea data-k="notas" data-f="${id}" placeholder="Armas, armaduras, acessórios, consumíveis…" ${ed?'':'disabled'}>${esc(f.notas)}</textarea>
+  ${ed?`<div class="row" style="justify-content:flex-end"><button data-exp="${id}">Exportar</button><button class="excluir" data-del="${id}">Excluir personagem</button></div>`:''}</div>`;
+}
+
+/* ---------- AÇÕES ---------- */
+const fref=id=>db.doc('mesas/'+mesaId+'/fichas/'+id);
+const getF=id=>fichas.find(f=>f.id===id);
+function ligar(){
+  $('#bSair').onclick=sair;
+  if($('#bNovo'))$('#bNovo').onclick=()=>fref(uid).set(novaFicha(me.name||'Aventureiro',false));
+  const ex=$('#expr'),rt=$('#rotulo');
+  const guard=el=>{el.onblur=()=>{if(pendingRender)setTimeout(render,50)}};
+  ex.oninput=()=>{rollState.expr=ex.value};rt.oninput=()=>{rollState.rot=rt.value};guard(ex);guard(rt);
+  if($('#sec'))$('#sec').onchange=e=>{rollState.sec=e.target.checked};
+  app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{rollState.expr=(ex.value.trim()?ex.value.trim()+'+':'')+'1d'+b.dataset.q;ex.value=rollState.expr});
+  $('#bLimpaExpr').onclick=()=>{rollState.expr='';ex.value=''};
+  const rolar=async()=>{
+    const r=parseDados(ex.value);
+    if(r.erro){impMsg='';alert_(r.erro);return}
+    const rot=rt.value.trim(),nome=getF(uid)?.nome||me.name,priv=isMestre()&&rollState.sec;
+    await logar(`${nome}${rot?' — '+rot:''}: ${r.texto}${r.crit===20?' CRÍTICO!':r.crit===1?' FALHA CRÍTICA!':''}${priv?' (secreto)':''}`,r.cls,priv);
+  };
+  ex.onkeydown=e=>{if(e.key==='Enter')rolar()};
+  $('#bRoll').onclick=rolar;
+  if($('#bLimpaLog'))$('#bLimpaLog').onclick=async e=>{
+    const b=e.target;if(!b.classList.contains('conf')){b.classList.add('conf');b.textContent='Confirmar?';setTimeout(()=>{b.classList.remove('conf');b.textContent='Limpar histórico'},4000);return}
+    await apagarColecao('mesas/'+mesaId+'/log');await apagarColecao('mesas/'+mesaId+'/logMestre');
+  };
+  if($('#fImp'))$('#fImp').onchange=async e=>{
+    let n=0,erros=0;
+    for(const file of e.target.files){
+      try{
+        const j=JSON.parse(await file.text());
+        const lista=Array.isArray(j)?j:[j];
+        for(const it of lista){const o=(it&&it.personagem)?it.personagem:it;if(!o||typeof o!=='object')throw 0;await fref('npc_'+rid(5)).set(sanitizar(o));n++}
+      }catch(x){erros++}
+    }
+    impMsg=n+' importado(s)'+(erros?', '+erros+' arquivo(s) inválido(s)':'')+'.';render();
+  };
+  app.querySelectorAll('[data-exp]').forEach(b=>b.onclick=()=>{
+    const f=getF(b.dataset.exp),o={...f};delete o.id;delete o.npc;delete o.dono;
+    baixar(f.nome,{armagedom:'personagem',versao:1,personagem:o});
+  });
+  app.querySelectorAll('[data-foto]').forEach(i=>i.onchange=async()=>{
+    const file=i.files[0];if(!file)return;
+    try{const d=await fotoRedim(file);if(document.activeElement)document.activeElement.blur();await fref(i.dataset.foto).update({foto:d})}catch(e){alert_('Não foi possível usar essa imagem.')}
+  });
+  app.querySelectorAll('[data-rmfoto]').forEach(b=>b.onclick=()=>fref(b.dataset.rmfoto).update({foto:''}));
+  $('#bIni').onclick=()=>{const f=getF(uid);if(f)rollIni(f)};
+  if(isMestre()){
+    $('#bProx').onclick=async()=>{
+      const m=ordemView();if(!m.length)return;
+      const i=m.findIndex(o=>o.id===atualId()),n=m[(i+1)%m.length];
+      await setOrdemNpc((npcDoc&&npcDoc.ordem)||[],n.id);
+      await db.doc('mesas/'+mesaId).update({atual:n.id.indexOf('npc_')===0?'':n.id});
+    };
+    $('#bLimpa').onclick=async()=>{await setOrdemNpc([],'');await db.doc('mesas/'+mesaId).update({ordem:[],atual:''})};
+    $('#bNpc').onclick=async()=>{
+      const nome=$('#npcNome').value.trim()||'Inimigo',hp=parseInt($('#npcHp').value)||20,id='npc_'+rid(5);
+      const f=novaFicha(nome,true);f.hp=hp;f.hpMax=hp;f.nivel='';await fref(id).set(f);
+      await setOrdemNpc(((npcDoc&&npcDoc.ordem)||[]).concat([{id,nome,v:d20()}]));
+    };
+  }
+  app.querySelectorAll('input[data-k],textarea[data-k]').forEach(el=>{
+    el.onchange=async()=>{
+      const k=el.dataset.k,num=/^(hp|en|san)(Max)?$/.test(k);
+      await fref(el.dataset.f).update({[k]:num?(parseInt(el.value)||0):el.value});
+    };
+    el.onblur=()=>{if(pendingRender)setTimeout(render,50)};
+  });
+  app.querySelectorAll('[data-dc]').forEach(b=>b.onclick=async()=>{
+    const f=getF(b.dataset.f),val=Math.abs(parseInt($('#v_'+f.id).value)||0),sg=+b.dataset.dc;
+    const v=Math.max(0,Math.min(f.hpMax||0,(f.hp||0)+sg*val));
+    await fref(f.id).update({hp:v});await logar(`${f.nome} ${sg<0?'sofreu '+val+' de dano':'recebeu '+val+' de cura'} (HP ${v}/${f.hpMax||0})`,sg<0?'fail':'',f.npc);
+  });
+  app.querySelectorAll('[data-dice]').forEach(b=>b.onclick=async()=>{
+    if(b.dataset.dice==='ini')return rollIni(getF(b.dataset.f));
+    const f=getF(b.dataset.f),mod=parseInt(f[b.dataset.dice])||0,r=1+Math.floor(Math.random()*20);
+    await logar(`${f.nome} — ${b.dataset.l}: d20 = ${r}${mod?(mod>0?' +'+mod:' '+mod):''} → ${r+mod}${r===20?' CRÍTICO!':r===1?' FALHA CRÍTICA!':''}`,r===20?'crit':r===1?'fail':'',f.npc);
+  });
+  app.querySelectorAll('[data-chk]').forEach(c=>c.onchange=()=>fref(c.dataset.chk).update({ignoreVal:c.checked}));
+  app.querySelectorAll('[data-ac]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.ac,n=$('#cn_'+id).value.trim();if(!n)return;
+    await fref(id).update({conds:(getF(id).conds||[]).concat([{nome:n,dur:$('#cd_'+id).value.trim()}])});
+  });
+  app.querySelectorAll('[data-rc]').forEach(b=>b.onclick=async()=>{
+    const f=getF(b.dataset.f);await fref(f.id).update({conds:(f.conds||[]).filter((_,i)=>i!==+b.dataset.rc)});
+  });
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(!b.classList.contains('conf')){b.classList.add('conf');b.textContent='Confirmar exclusão?';setTimeout(()=>{b.classList.remove('conf');b.textContent='Excluir personagem'},4000);return}
+    const id=b.dataset.del;await fref(id).delete();
+    if(id.indexOf('npc_')===0)await setOrdemNpc(((npcDoc&&npcDoc.ordem)||[]).filter(o=>o.id!==id));else await db.doc('mesas/'+mesaId).update({ordem:(mesa.ordem||[]).filter(o=>o.id!==id)});
+  });
+  app.querySelectorAll('[data-ah]').forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.ah,n=$('#hn_'+id).value.trim();if(!n)return;
+    const f=getF(id),hab=(f.hab||[]).concat([{nome:n,custo:$('#hc_'+id).value.trim(),desc:$('#hd_'+id).value.trim()}]);
+    await fref(id).update({hab});
+  });
+  app.querySelectorAll('[data-rh]').forEach(b=>b.onclick=async()=>{
+    const f=getF(b.dataset.f),hab=(f.hab||[]).filter((_,i)=>i!==+b.dataset.rh);await fref(f.id).update({hab});
+  });
+  app.querySelectorAll('[data-use]').forEach(b=>b.onclick=async()=>{
+    const f=getF(b.dataset.f),h=f.hab[+b.dataset.use],c=parseInt(h.custo)||0;
+    if(!f.ignoreVal&&c>(f.en||0)){await logar(`${f.nome} tentou usar ${h.nome}, mas não tem Energia suficiente.`,'fail',f.npc);return}
+    if(c)await fref(f.id).update({en:(f.en||0)-c});
+    await logar(`${f.nome} usou ${h.nome}${c?` (−${c} EN)`:''}${h.desc?': '+h.desc:''}`,'',f.npc);
+  });
+}
+boot();
+})();
+</script>
+</body>
+</html>
